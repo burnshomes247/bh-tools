@@ -42,9 +42,9 @@ h1 { font-size: 22px; font-weight: normal; color: var(--navy); margin-bottom: 4p
 .addr { font-size: 16px; color: var(--ink); cursor: pointer; }
 .tag { display: inline-block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; color: #fff; }
 .tag.work { background: var(--brick); }
-.tag.school { background: var(--gold); }
-.card.school { border-left: 4px solid var(--gold); }
-.card.school .num { background: var(--gold); }
+.tag.school { background: var(--brick); }
+.card.school { border-left: 4px solid var(--brick); }
+.card.school .num { background: var(--brick); }
 .tag.mine { background: #3f7d3a; }
 .note { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.5; white-space: pre-wrap; }
 .links { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -173,8 +173,7 @@ function shell() {
       <div class="legend">
         <span><span class="dot" style="background:#072d5e"></span>Added by Mike</span>
         <span><span class="dot" style="background:#3f7d3a"></span>Added by you</span>
-        <span><span class="dot" style="background:#a3402c"></span>Home / work</span>
-        <span><span class="dot" style="background:#b3872a"></span>School</span>
+        <span><span class="dot" style="background:#a3402c"></span>Home / work / school</span>
       </div>
     </div>
     <div class="label" id="countLabel"></div>
@@ -301,7 +300,7 @@ async function drawPins() {
     if (run !== drawRun) return;
     if (!c) continue;
     const home = p.type === 'home', school = p.type === 'school', work = p.type === 'work' || home || school, mine = p.added_by === 'buyer';
-    const color = school ? '#b3872a' : work ? '#a3402c' : mine ? '#3f7d3a' : '#072d5e';
+    const color = work ? '#a3402c' : mine ? '#3f7d3a' : '#072d5e';
     const icon = L.divIcon({ className: '', html: `<div class="pin${c.approx ? ' approx' : ''}" style="background:${color}">${p._label}</div>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
     const links = (p.links || []).map(l => `<a href="${esc(safeUrl(l))}" target="_blank" rel="noopener">${esc(linkLabel(l))} ↗</a>`).join(' · ');
     const m = L.marker([c.lat, c.lng], { icon, zIndexOffset: work ? 1000 : 0 })
