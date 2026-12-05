@@ -42,6 +42,9 @@ h1 { font-size: 22px; font-weight: normal; color: var(--navy); margin-bottom: 4p
 .addr { font-size: 16px; color: var(--ink); cursor: pointer; }
 .tag { display: inline-block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: 2px; color: #fff; }
 .tag.work { background: var(--brick); }
+.tag.school { background: var(--gold); }
+.card.school { border-left: 4px solid var(--gold); }
+.card.school .num { background: var(--gold); }
 .tag.mine { background: #3f7d3a; }
 .note { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.5; white-space: pre-wrap; }
 .links { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -144,7 +147,8 @@ async function load(first) {
     if (!first && sig === lastSig) { setStatus('Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); return; }
     lastSig = sig;
     client = data.client;
-    props = data.props.sort((a, b) => ((a.type === 'work' || a.type === 'home')) - (b.type === 'work' || b.type === 'home') || b.added - a.added);
+    const special = t => t === 'work' || t === 'home' || t === 'school';
+    props = data.props.sort((a, b) => special(a.type) - special(b.type) || b.added - a.added);
     if (first) shell();
     render();
     setStatus('Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
@@ -170,6 +174,7 @@ function shell() {
         <span><span class="dot" style="background:#072d5e"></span>Added by Mike</span>
         <span><span class="dot" style="background:#3f7d3a"></span>Added by you</span>
         <span><span class="dot" style="background:#a3402c"></span>Home / work</span>
+        <span><span class="dot" style="background:#b3872a"></span>School</span>
       </div>
     </div>
     <div class="label" id="countLabel"></div>
@@ -185,20 +190,20 @@ function shell() {
 }
 
 function render() {
-  const homes = props.filter(p => p.type !== 'work' && p.type !== 'home');
+  const homes = props.filter(p => p.type !== 'work' && p.type !== 'home' && p.type !== 'school');
   document.getElementById('countLabel').textContent = homes.length + (homes.length === 1 ? ' home' : ' homes');
   const list = document.getElementById('list');
   if (!props.length) { list.innerHTML = '<div class="empty">No homes yet. Tap “Add a home” to start the list.</div>'; }
   else {
     let n = 0;
     list.innerHTML = props.map(p => {
-      const home = p.type === 'home', work = p.type === 'work' || home, mine = p.added_by === 'buyer';
-      const label = work ? '<i class="ti ' + (home ? 'ti-home' : 'ti-briefcase') + '"></i>' : String(++n);
+      const home = p.type === 'home', school = p.type === 'school', work = p.type === 'work' || home || school, mine = p.added_by === 'buyer';
+      const label = work ? '<i class="ti ' + (home ? 'ti-home' : school ? 'ti-school' : 'ti-briefcase') + '"></i>' : String(++n);
       p._label = label;
-      return `<div class="card ${work ? 'work' : mine ? 'mine' : ''}">
+      return `<div class="card ${school ? 'school' : work ? 'work' : mine ? 'mine' : ''}">
         <div class="num" onclick="focusPin('${esc(p.id)}')">${label}</div>
         <div class="info">
-          <div class="addr" onclick="focusPin('${esc(p.id)}')">${esc(p.address || 'Address pending')}${work ? '<span class="tag work">' + (home ? 'Your home' : 'Work') + '</span>' : mine ? '<span class="tag mine">Added by you</span>' : ''}</div>
+          <div class="addr" onclick="focusPin('${esc(p.id)}')">${esc(p.address || 'Address pending')}${work ? '<span class="tag ' + (school ? 'school' : 'work') + '">' + (home ? 'Your home' : school ? 'School' : 'Work') + '</span>' : mine ? '<span class="tag mine">Added by you</span>' : ''}</div>
           ${p.notes ? `<div class="note">${esc(p.notes)}</div>` : ''}
           ${(p.links || []).length ? `<div class="links">${p.links.map(l => `<a href="${esc(safeUrl(l))}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i>${esc(linkLabel(l))}</a>`).join('')}</div>` : ''}
         </div>
@@ -295,12 +300,12 @@ async function drawPins() {
     setStatus(done < total ? `Placing pins ${done} of ${total}…` : 'Updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
     if (run !== drawRun) return;
     if (!c) continue;
-    const home = p.type === 'home', work = p.type === 'work' || home, mine = p.added_by === 'buyer';
-    const color = work ? '#a3402c' : mine ? '#3f7d3a' : '#072d5e';
+    const home = p.type === 'home', school = p.type === 'school', work = p.type === 'work' || home || school, mine = p.added_by === 'buyer';
+    const color = school ? '#b3872a' : work ? '#a3402c' : mine ? '#3f7d3a' : '#072d5e';
     const icon = L.divIcon({ className: '', html: `<div class="pin${c.approx ? ' approx' : ''}" style="background:${color}">${p._label}</div>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
     const links = (p.links || []).map(l => `<a href="${esc(safeUrl(l))}" target="_blank" rel="noopener">${esc(linkLabel(l))} ↗</a>`).join(' · ');
     const m = L.marker([c.lat, c.lng], { icon, zIndexOffset: work ? 1000 : 0 })
-      .bindPopup(`${work ? '<b style="color:#a3402c">' + (home ? 'YOUR HOME' : 'WORK') + '</b><br>' : ''}<b>${esc(p.address)}</b>${c.approx ? '<br><i style="color:#a3402c;font-size:12px">Approximate location: pinned to the street</i>' : ''}${p.notes ? '<br>' + esc(p.notes) : ''}${links ? '<br>' + links : ''}`)
+      .bindPopup(`${work ? '<b style="color:#a3402c">' + (home ? 'YOUR HOME' : school ? 'SCHOOL' : 'WORK') + '</b><br>' : ''}<b>${esc(p.address)}</b>${c.approx ? '<br><i style="color:#a3402c;font-size:12px">Approximate location: pinned to the street</i>' : ''}${p.notes ? '<br>' + esc(p.notes) : ''}${links ? '<br>' + links : ''}`)
       .addTo(layer);
     markers[p.id] = m; pts.push([c.lat, c.lng]);
     if (pts.length === 1) map.setView(pts[0], 11);

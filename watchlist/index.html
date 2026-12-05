@@ -126,6 +126,7 @@ header span { font-size: 13px; opacity: 0.65; }
         <option value="">Property</option>
         <option value="work">Work / commute location (not a property)</option>
         <option value="home">Client's home (not a property)</option>
+        <option value="school">School / point of interest (not a property)</option>
       </select>
     </div>
     <div class="form-row">
@@ -271,10 +272,10 @@ function render() {
     return;
   }
   list.innerHTML = filtered.map(p => `
-    <div class="prop-card${p.type === 'work' || p.type === 'home' ? ' is-work' : ''}">
+    <div class="prop-card${p.type === 'work' || p.type === 'home' || p.type === 'school' ? ' is-work' : ''}">
       <div class="prop-top">
         <div class="prop-info">
-          <div class="prop-address">${esc(p.address || '—')}${p.type === 'work' ? '<span class="type-badge"><i class="ti ti-briefcase" style="font-size:11px"></i>Work</span>' : p.type === 'home' ? '<span class="type-badge"><i class="ti ti-home" style="font-size:11px"></i>Home</span>' : ''}${p.added_by === 'buyer' ? '<span class="buyer-badge"><i class="ti ti-user-plus" style="font-size:11px"></i>Added by buyer</span>' : ''}</div>
+          <div class="prop-address">${esc(p.address || '—')}${p.type === 'work' ? '<span class="type-badge"><i class="ti ti-briefcase" style="font-size:11px"></i>Work</span>' : p.type === 'home' ? '<span class="type-badge"><i class="ti ti-home" style="font-size:11px"></i>Home</span>' : p.type === 'school' ? '<span class="type-badge" style="background:#b3872a"><i class="ti ti-school" style="font-size:11px"></i>School</span>' : ''}${p.added_by === 'buyer' ? '<span class="buyer-badge"><i class="ti ti-user-plus" style="font-size:11px"></i>Added by buyer</span>' : ''}</div>
           ${p.client ? `<div class="prop-client"><i class="ti ti-user" style="font-size:13px"></i>${esc(p.client)}</div>` : ''}
         </div>
         <div class="prop-actions">
@@ -442,7 +443,7 @@ async function showMap() {
     ).join('');
 
     const popup = `
-      ${p.type === 'work' ? '<div style="font-weight:600;color:#c2410c;font-size:12px">💼 WORK LOCATION</div>' : p.type === 'home' ? '<div style="font-weight:600;color:#c2410c;font-size:12px">🏠 CLIENT\'S HOME</div>' : ''}
+      ${p.type === 'work' ? '<div style="font-weight:600;color:#c2410c;font-size:12px">💼 WORK LOCATION</div>' : p.type === 'home' ? '<div style="font-weight:600;color:#c2410c;font-size:12px">🏠 CLIENT\'S HOME</div>' : p.type === 'school' ? '<div style="font-weight:600;color:#b3872a;font-size:12px">🏫 SCHOOL</div>' : ''}
       <div class="popup-address">${esc(p.address)}</div>
       ${coords.approx ? '<div style="font-size:11px;color:#a3402c">Approximate pin (street only, exact house not on the map yet)</div>' : ''}
       ${p.client ? `<div class="popup-client"><i class="ti ti-user" style="font-size:12px"></i> ${esc(p.client)}</div>` : ''}
@@ -451,10 +452,10 @@ async function showMap() {
       ${linksHtml ? `<div class="popup-links">${linksHtml}</div>` : ''}
     `;
 
-    const markerOpts = (p.type === 'work' || p.type === 'home')
-      ? { icon: L.divIcon({ className: '', html: '<div class="work-pin"><i class="ti ' + (p.type === 'home' ? 'ti-home' : 'ti-briefcase') + '"></i></div>', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -15] }), zIndexOffset: 1000 }
+    const markerOpts = (p.type === 'work' || p.type === 'home' || p.type === 'school')
+      ? { icon: L.divIcon({ className: '', html: '<div class="work-pin"' + (p.type === 'school' ? ' style="background:#b3872a"' : '') + '><i class="ti ' + (p.type === 'home' ? 'ti-home' : p.type === 'school' ? 'ti-school' : 'ti-briefcase') + '"></i></div>', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -15] }), zIndexOffset: 1000 }
       : {};
-    if (coords.approx && p.type !== 'work' && p.type !== 'home') markerOpts.opacity = 0.55;
+    if (coords.approx && p.type !== 'work' && p.type !== 'home' && p.type !== 'school') markerOpts.opacity = 0.55;
     const marker = L.marker([coords.lat, coords.lng], markerOpts).addTo(leafletMap).bindPopup(popup, { maxWidth: 260 });
     mapMarkers.push(marker);
   }
