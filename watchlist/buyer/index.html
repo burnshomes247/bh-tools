@@ -46,6 +46,9 @@ h1 { font-size: 22px; font-weight: normal; color: var(--navy); margin-bottom: 4p
 .card.school { border-left: 4px solid var(--brick); }
 .card.school .num { background: var(--brick); }
 .tag.mine { background: #3f7d3a; }
+.tag.alt { background: #6b3fa0; }
+.card.alt { border-left: 4px solid #6b3fa0; }
+.card.alt .num { background: #6b3fa0; }
 .note { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.5; white-space: pre-wrap; }
 .links { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
 .links a { font-size: 13px; color: var(--navy); background: #eaf0f7; padding: 4px 10px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
@@ -173,6 +176,7 @@ function shell() {
       <div class="legend">
         <span><span class="dot" style="background:#072d5e"></span>Added by Mike</span>
         <span><span class="dot" style="background:#3f7d3a"></span>Added by you</span>
+        <span><span class="dot" style="background:#6b3fa0"></span>Other property</span>
         <span><span class="dot" style="background:#a3402c"></span>Home / work / school</span>
       </div>
     </div>
@@ -196,13 +200,13 @@ function render() {
   else {
     let n = 0;
     list.innerHTML = props.map(p => {
-      const home = p.type === 'home', school = p.type === 'school', work = p.type === 'work' || home || school, mine = p.added_by === 'buyer';
+      const home = p.type === 'home', school = p.type === 'school', alt = p.type === 'alt', work = p.type === 'work' || home || school, mine = p.added_by === 'buyer';
       const label = work ? '<i class="ti ' + (home ? 'ti-home' : school ? 'ti-school' : 'ti-briefcase') + '"></i>' : String(++n);
       p._label = label;
-      return `<div class="card ${school ? 'school' : work ? 'work' : mine ? 'mine' : ''}">
+      return `<div class="card ${school ? 'school' : work ? 'work' : alt ? 'alt' : mine ? 'mine' : ''}">
         <div class="num" onclick="focusPin('${esc(p.id)}')">${label}</div>
         <div class="info">
-          <div class="addr" onclick="focusPin('${esc(p.id)}')">${esc(p.address || 'Address pending')}${work ? '<span class="tag ' + (school ? 'school' : 'work') + '">' + (home ? 'Your home' : school ? 'School' : 'Work') + '</span>' : mine ? '<span class="tag mine">Added by you</span>' : ''}</div>
+          <div class="addr" onclick="focusPin('${esc(p.id)}')">${esc(p.address || 'Address pending')}${work ? '<span class="tag ' + (school ? 'school' : 'work') + '">' + (home ? 'Your home' : school ? 'School' : 'Work') + '</span>' : alt ? '<span class="tag alt">Other property</span>' : mine ? '<span class="tag mine">Added by you</span>' : ''}</div>
           ${p.notes ? `<div class="note">${esc(p.notes)}</div>` : ''}
           ${(p.links || []).length ? `<div class="links">${p.links.map(l => `<a href="${esc(safeUrl(l))}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i>${esc(linkLabel(l))}</a>`).join('')}</div>` : ''}
         </div>
@@ -301,7 +305,7 @@ async function drawPins() {
     if (!c) continue;
     const home = p.type === 'home', school = p.type === 'school', work = p.type === 'work' || home || school, mine = p.added_by === 'buyer';
     if (work) c.approx = false;   // home / work / school pins never show as approximate
-    const color = work ? '#a3402c' : mine ? '#3f7d3a' : '#072d5e';
+    const color = work ? '#a3402c' : p.type === 'alt' ? '#6b3fa0' : mine ? '#3f7d3a' : '#072d5e';
     const icon = L.divIcon({ className: '', html: `<div class="pin${c.approx ? ' approx' : ''}" style="background:${color}">${p._label}</div>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
     const links = (p.links || []).map(l => `<a href="${esc(safeUrl(l))}" target="_blank" rel="noopener">${esc(linkLabel(l))} ↗</a>`).join(' · ');
     const m = L.marker([c.lat, c.lng], { icon, zIndexOffset: work ? 1000 : 0 })
